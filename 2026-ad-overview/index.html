@@ -34,8 +34,8 @@
     position: sticky; top: 0; z-index: 5;
   }
   label { display: flex; flex-direction: column; gap: 4px; color: var(--muted); font-size: 12px; }
-  input {
-    height: 36px; min-width: 220px; border: 1px solid #cfd6de; border-radius: 8px;
+  select {
+    height: 36px; min-width: 240px; border: 1px solid #cfd6de; border-radius: 8px;
     padding: 0 10px; font: inherit; color: var(--ink); background: #fff;
   }
   main { padding: 18px 28px 40px; }
@@ -67,13 +67,11 @@
 </header>
 <div class="bar">
   <label>国家
-    <input id="country" list="country-list" value="全部">
+    <select id="country"></select>
   </label>
   <label>产品
-    <input id="product" list="product-list" value="全部">
+    <select id="product"></select>
   </label>
-  <datalist id="country-list"></datalist>
-  <datalist id="product-list"></datalist>
 </div>
 <main>
   <section class="kpis" id="kpis"></section>
@@ -110,35 +108,24 @@ function labelOf(code) {
   const name = D.country_name[code];
   return name ? code + " " + name : code;
 }
-function parseCountry(text) {
-  const raw = (text || "").trim();
-  if (!raw || raw === "全部") return "全部";
-  const code = raw.split(/\s+/)[0];
-  return code;
-}
-function parseProduct(text) {
-  const raw = (text || "").trim();
-  if (!raw || raw === "全部") return "全部";
-  const hit = Object.entries(D.product_name).find(([k, v]) => raw === k || raw === v || raw.startsWith(k));
-  return hit ? hit[0] : raw;
-}
-
 const countryScore = new Map();
 function bump(map, key, value) { map.set(key, (map.get(key) || 0) + value); }
 D.revenue.forEach(r => bump(countryScore, r.country, r.revenue));
 D.regs.forEach(r => bump(countryScore, r.country, r.users / 1000));
 D.spend.forEach(r => bump(countryScore, r.country, r.spend));
 const countries = [...countryScore.keys()].sort((a, b) => countryScore.get(b) - countryScore.get(a));
-const countryList = document.getElementById("country-list");
+const countryList = document.getElementById("country");
 ["全部", ...countries].forEach(code => {
   const opt = document.createElement("option");
-  opt.value = labelOf(code);
+  opt.value = code;
+  opt.textContent = labelOf(code);
   countryList.appendChild(opt);
 });
-const productList = document.getElementById("product-list");
+const productList = document.getElementById("product");
 ["全部", ...Object.keys(D.product_name)].forEach(code => {
   const opt = document.createElement("option");
-  opt.value = code === "全部" ? "全部" : D.product_name[code];
+  opt.value = code;
+  opt.textContent = code === "全部" ? "全部" : D.product_name[code];
   productList.appendChild(opt);
 });
 
@@ -149,8 +136,8 @@ function inScope(row, country, product, withProduct) {
 }
 
 function series() {
-  const country = parseCountry(document.getElementById("country").value);
-  const product = parseProduct(document.getElementById("product").value);
+  const country = document.getElementById("country").value;
+  const product = document.getElementById("product").value;
   const knownCountry = country === "全部" || countries.includes(country);
   const knownProduct = product === "全部" || D.product_name[product];
   const revenue = {}, refund = {}, regs = {}, payUsers = {}, payAmount = {};
@@ -324,8 +311,6 @@ document.getElementById("notes").innerHTML = [
 
 document.getElementById("country").addEventListener("change", render);
 document.getElementById("product").addEventListener("change", render);
-document.getElementById("country").addEventListener("blur", render);
-document.getElementById("product").addEventListener("blur", render);
 render();
 </script>
 </body>
